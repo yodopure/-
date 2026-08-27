@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>勤務時間 早見ツール</title>
+<style>
+  :root{
+    --bg:#EEF1F6;
+    --surface:#FFFFFF;
+    --ink:#1F2A44;
+    --ink-soft:#5B6478;
+    --accent:#E8A33D;
+    --accent-deep:#C97F1E;
+    --line:#D7DCE5;
+    --display-bg:#16213A;
+    --display-bg-2:#1D2C4D;
+    --display-text:#F4C875;
+    --display-text-dim:#6C7A9C;
+    --danger:#C0483C;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    background-image:
+      radial-gradient(circle at 100% 0%, rgba(232,163,61,0.08), transparent 45%),
+      radial-gradient(circle at 0% 100%, rgba(31,42,68,0.06), transparent 40%);
+    color:var(--ink);
+    font-family:"Yu Gothic","游ゴシック体","Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,sans-serif;
+    min-height:100vh;
+    padding:32px 18px 60px;
+  }
+  .wrap{max-width:760px;margin:0 auto;}
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:28px;
+    padding-bottom:20px;
+    border-bottom:2px solid var(--ink);
+  }
+  .eyebrow{
+    font-family:"SFMono-Regular",Consolas,"Roboto Mono",monospace;
+    font-size:11px;
+    letter-spacing:.22em;
+    color:var(--accent-deep);
+    font-weight:700;
+    margin:0 0 6px;
+  }
+  h1{
+    margin:0;
+    font-size:26px;
+    letter-spacing:.02em;
+    font-weight:800;
+    color:var(--ink);
+  }
+  .clockmark{
+    width:46px;height:46px;border-radius:50%;
+    border:3px solid var(--ink);
+    position:relative;
+    flex-shrink:0;
+  }
+  .clockmark::before, .clockmark::after{
+    content:"";
+    position:absolute;
+    background:var(--ink);
+    left:50%; top:50%;
+    transform-origin:0 0;
+  }
+  .clockmark::before{width:2px;height:13px;transform:translate(-1px,-13px) rotate(35deg);}
+  .clockmark::after{width:2px;height:9px;background:var(--accent-deep);transform:translate(-1px,-9px) rotate(160deg);}
+
+  /* ---------- Cards ---------- */
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:22px 22px 24px;
+    margin-bottom:20px;
+    position:relative;
+    box-shadow:0 1px 2px rgba(31,42,68,0.04);
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    left:0; top:18px; bottom:18px;
+    width:4px;
+    background:var(--accent);
+    border-radius:0 3px 3px 0;
+  }
+  .card-head{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    margin-bottom:4px;
+  }
+  .card-num{
+    font-family:"SFMono-Regular",Consolas,"Roboto Mono",monospace;
+    font-size:13px;
+    font-weight:700;
+    color:var(--accent-deep);
+    background:rgba(232,163,61,0.14);
+    padding:2px 8px;
+    border-radius:20px;
+  }
+  .card-title{
+    font-size:16px;
+    font-weight:700;
+    margin:0;
+  }
+  .card-sub{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin:2px 0 18px;
+  }
+
+  .controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    margin-bottom:18px;
+  }
+  .field{
+    flex:1 1 180px;
+    min-width:150px;
+  }
+  .field label{
+    display:block;
+    font-size:12px;
+    font-weight:700;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+    letter-spacing:.02em;
+  }
+  select, input[type="time"]{
+    width:100%;
+    font-family:inherit;
+    font-size:15px;
+    padding:10px 10px;
+    border:1.5px solid var(--line);
+    border-radius:8px;
+    background:#FCFDFE;
+    color:var(--ink);
+    appearance:none;
+    -webkit-appearance:none;
+  }
+  select{
+    background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="%235B6478" d="M5 7l5 6 5-6z"/></svg>');
+    background-repeat:no-repeat;
+    background-position:right 10px center;
+    padding-right:30px;
+  }
+  select:focus, input[type="time"]:focus{
+    outline:none;
+    border-color:var(--accent-deep);
+    box-shadow:0 0 0 3px rgba(232,163,61,0.22);
+  }
+
+  /* ---------- Split-flap display ---------- */
+  .board{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  .tile{
+    flex:1 1 140px;
+    background:linear-gradient(180deg,var(--display-bg-2),var(--display-bg));
+    border-radius:10px;
+    padding:12px 16px 14px;
+    position:relative;
+    overflow:hidden;
+  }
+  .tile::after{
+    content:"";
+    position:absolute;
+    left:0;right:0;top:50%;
+    height:1px;
+    background:rgba(0,0,0,0.35);
+  }
+  .tile-label{
+    font-size:11px;
+    letter-spacing:.14em;
+    color:var(--display-text-dim);
+    font-weight:700;
+    margin-bottom:4px;
+  }
+  .tile-value{
+    font-family:"SFMono-Regular",Consolas,"Roboto Mono",monospace;
+    font-size:26px;
+    font-weight:700;
+    color:var(--display-text);
+    letter-spacing:.03em;
+    line-height:1.15;
+    min-height:31px;
+  }
+  .tile-value.empty{
+    color:var(--display-text-dim);
+    font-size:15px;
+    font-weight:500;
+  }
+  .tile-value.warn{ color:#E88A7D; font-size:14px; font-weight:600; line-height:1.3;}
+
+  /* ---------- Notice ---------- */
+  .notice{
+    display:flex;
+    gap:12px;
+    align-items:flex-start;
+    background:#FFF6E7;
+    border:1.5px solid var(--accent);
+    border-left:5px solid var(--accent-deep);
+    border-radius:10px;
+    padding:14px 16px;
+    margin:0 0 20px;
+  }
+  .notice-icon{
+    flex-shrink:0;
+    width:26px;height:26px;
+    border-radius:50%;
+    background:var(--accent-deep);
+    color:#fff;
+    font-size:15px;
+    font-weight:800;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:"SFMono-Regular",Consolas,"Roboto Mono",monospace;
+  }
+  .notice-body p{
+    margin:0;
+    font-size:13.5px;
+    line-height:1.7;
+    color:var(--ink);
+  }
+  .notice-body p + p{ margin-top:4px; }
+  .notice-title{
+    font-weight:700;
+    font-size:13px;
+    margin:0 0 4px;
+    color:var(--accent-deep);
+    letter-spacing:.02em;
+  }
+
+  footer{
+    text-align:center;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    margin-top:30px;
+  }
+
+  @media (max-width:480px){
+    h1{font-size:21px;}
+    .tile-value{font-size:22px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <p class="eyebrow">TIME CARD CALCULATOR</p>
+      <h1>勤務時間 早見ツール</h1>
+    </div>
+    <div class="clockmark" aria-hidden="true"></div>
+  </header>
+
+  <!-- ① 午前終了・午後開始 -->
+  <section class="card">
+    <div class="card-head">
+      <span class="card-num">01</span>
+      <h2 class="card-title">午前終了・午後開始の時刻</h2>
+    </div>
+    <p class="card-sub">始業時間を選ぶと、休憩2の時間帯から午前の終わりと午後の始まりを表示します。</p>
+
+    <div class="controls">
+      <div class="field">
+        <label for="s1-start">始業時間</label>
+        <select id="s1-start"></select>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="tile">
+        <div class="tile-label">午前終了時刻</div>
+        <div class="tile-value" id="s1-am-end">--:--</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">午後開始時刻</div>
+        <div class="tile-value" id="s1-pm-start">--:--</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">終業時間</div>
+        <div class="tile-value" id="s1-end-work">--:--</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="notice">
+    <div class="notice-icon" aria-hidden="true">!</div>
+    <div class="notice-body">
+      <p class="notice-title">ご注意</p>
+      <p>本来の勤務時間と異なった時間帯で勤務する場合は届出が必要です。</p>
+      <p>早出・残業と時間有給の自動相殺は1時間単位です。</p>
+      <p>早出・残業と時間有給は、それぞれ届出が必要です。</p>
+    </div>
+  </div>
+
+  <!-- ② 早出時間 -->
+  <section class="card">
+    <div class="card-head">
+      <span class="card-num">02</span>
+      <h2 class="card-title">早出時間の計算</h2>
+    </div>
+    <p class="card-sub">早出を始めた時刻（6:00以降）と始業時間を選ぶと、早出した時間の長さを表示します。</p>
+
+    <div class="controls">
+      <div class="field">
+        <label for="s2-early">早出開始時間</label>
+        <select id="s2-early"></select>
+      </div>
+      <div class="field">
+        <label for="s2-start">始業時間</label>
+        <select id="s2-start"></select>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="tile">
+        <div class="tile-label">早出時間</div>
+        <div class="tile-value" id="s2-result">--:--</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 残業時間 -->
+  <section class="card">
+    <div class="card-head">
+      <span class="card-num">03</span>
+      <h2 class="card-title">残業時間の計算</h2>
+    </div>
+    <p class="card-sub">終業時間と残業を終えた時刻を選ぶと、残業した時間の長さを表示します。夜勤の場合は「(翌日)」表記の時刻も選べます。</p>
+
+    <div class="controls">
+      <div class="field">
+        <label for="s3-end">終業時間</label>
+        <select id="s3-end"></select>
+      </div>
+      <div class="field">
+        <label for="s3-over">残業終了時間</label>
+        <select id="s3-over"></select>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="tile">
+        <div class="tile-label">残業時間</div>
+        <div class="tile-value" id="s3-result">--:--</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>始業時間の一覧と休憩時間の割り振りは、もとの勤務時間表にもとづいています。</footer>
+</div>
+
+<script>
+  // ---- Base data (from the source spreadsheet) ----
+  // Offsets in minutes, added to 始業時間 (start time)
+  const OFFSETS = {
+    endWork:      9*60+10,  // 終業時間
+    break2Start:  4*60+5,   // 休憩2開始 → 午前終了
+    break2End:    5*60+5    // 休憩2終了 → 午後開始
+  };
+
+  // 始業時間の選択肢（分単位, 表のA3:A10と同じ）
+  const START_TIMES_MIN = [
+    6*60+0, 6*60+50, 7*60+50, 12*60+50,
+    14*60+50, 15*60+50, 16*60+50, 17*60+50
+  ];
+
+  // 10分刻みの時刻一覧（00:00〜23:50）
+  const TEN_MIN_STEPS = Array.from({length: 144}, (_, i) => i * 10);
+
+  // 早出開始時間の選択肢（06:00〜23:50, 10分刻み）
+  const EARLY_START_STEPS = TEN_MIN_STEPS.filter(v => v >= 6*60);
+
+  // 夜勤対応：翌日をまたぐ時刻も扱えるよう48時間分（00:00〜翌23:50）を10分刻みで用意
+  const TWO_DAY_STEPS = Array.from({length: 288}, (_, i) => i * 10);
+
+  // 残業終了時間の選択肢（当日15:00以降。翌日分はすべて含む＝夜勤の残業にも対応）
+  const OVERTIME_END_STEPS = TWO_DAY_STEPS.filter(v => v >= 15*60);
+
+  function fmt(mins){
+    mins = ((mins % (24*60)) + 24*60) % (24*60);
+    const h = Math.floor(mins/60);
+    const m = mins % 60;
+    return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+  }
+
+  // 24:00を超える場合は「翌日」を付けて表示（値そのものは翌日換算のまま保持）
+  function fmtDay(mins){
+    return fmt(mins) + (mins >= 24*60 ? '(翌日)' : '');
+  }
+
+  function durationLabel(mins){
+    const h = Math.floor(mins/60);
+    const m = mins % 60;
+    if(h === 0) return m + '分';
+    if(m === 0) return h + '時間';
+    return h + '時間' + m + '分';
+  }
+
+  function timeToMin(str){
+    if(!str) return null;
+    const [h,m] = str.split(':').map(Number);
+    if(Number.isNaN(h) || Number.isNaN(m)) return null;
+    return h*60+m;
+  }
+
+  function fillSelect(sel, valuesMin, labelFn){
+    labelFn = labelFn || fmt;
+    sel.innerHTML = '<option value="">選択してください</option>' +
+      valuesMin.map(v => `<option value="${v}">${labelFn(v)}</option>`).join('');
+  }
+
+  // ---- Section 1 ----
+  const s1Start = document.getElementById('s1-start');
+  fillSelect(s1Start, START_TIMES_MIN);
+  function renderS1(){
+    const amEnd = document.getElementById('s1-am-end');
+    const pmStart = document.getElementById('s1-pm-start');
+    const endWork = document.getElementById('s1-end-work');
+    const v = s1Start.value;
+    if(v === ''){
+      amEnd.textContent = '--:--'; amEnd.classList.add('empty');
+      pmStart.textContent = '--:--'; pmStart.classList.add('empty');
+      endWork.textContent = '--:--'; endWork.classList.add('empty');
+      return;
+    }
+    const start = Number(v);
+    amEnd.textContent = fmt(start + OFFSETS.break2Start);
+    pmStart.textContent = fmt(start + OFFSETS.break2End);
+    endWork.textContent = fmtDay(start + OFFSETS.endWork);
+    amEnd.classList.remove('empty');
+    pmStart.classList.remove('empty');
+    endWork.classList.remove('empty');
+  }
+  s1Start.addEventListener('change', renderS1);
+  renderS1();
+
+  // ---- Section 2 ----
+  const s2Early = document.getElementById('s2-early');
+  const s2Start = document.getElementById('s2-start');
+  fillSelect(s2Early, EARLY_START_STEPS);
+  fillSelect(s2Start, START_TIMES_MIN);
+  function renderS2(){
+    const out = document.getElementById('s2-result');
+    const early = s2Early.value === '' ? null : Number(s2Early.value);
+    const start = s2Start.value === '' ? null : Number(s2Start.value);
+    out.classList.remove('empty','warn');
+    if(early === null || start === null){
+      out.textContent = '--:--'; out.classList.add('empty'); return;
+    }
+    const diff = start - early;
+    if(diff <= 0){
+      out.textContent = '早出開始時間は始業時間より前にしてください';
+      out.classList.add('warn');
+      return;
+    }
+    out.textContent = durationLabel(diff);
+  }
+  s2Early.addEventListener('change', renderS2);
+  s2Start.addEventListener('change', renderS2);
+  renderS2();
+
+  // ---- Section 3 ----
+  const s3End = document.getElementById('s3-end');
+  const s3Over = document.getElementById('s3-over');
+  fillSelect(s3End, START_TIMES_MIN.map(v => v + OFFSETS.endWork), fmtDay);
+  fillSelect(s3Over, OVERTIME_END_STEPS, fmtDay);
+  function renderS3(){
+    const out = document.getElementById('s3-result');
+    const end = s3End.value === '' ? null : Number(s3End.value);
+    const over = s3Over.value === '' ? null : Number(s3Over.value);
+    out.classList.remove('empty','warn');
+    if(end === null || over === null){
+      out.textContent = '--:--'; out.classList.add('empty'); return;
+    }
+    const diff = over - end;
+    if(diff <= 0){
+      out.textContent = '残業終了時間は終業時間より後にしてください';
+      out.classList.add('warn');
+      return;
+    }
+    out.textContent = durationLabel(diff);
+  }
+  s3End.addEventListener('change', renderS3);
+  s3Over.addEventListener('change', renderS3);
+  renderS3();
+</script>
+</body>
+</html>
